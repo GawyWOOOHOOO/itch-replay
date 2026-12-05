@@ -2,6 +2,9 @@
 
 A portable C++20 offline market-data replay engine with an original bounded binary decoder,
 a limit-order book, differential validation, versioned restart, and a reproducible synthetic burst benchmark.
+
+A [profile-guided refinement](results/refinement/README.md) compares the same fast path before and
+after packing price-level keys: 23.7% median paired throughput gain across nine alternating runs.
 No network feed, paid data, dependencies beyond a C++20 compiler and CMake, or trading functionality.
 
 ```sh
@@ -82,7 +85,8 @@ Throughput uses an uninstrumented loop; latency uses a separate pass with one in
 Both cover frame decode + book update + affected-symbol top + checksum on preloaded bytes. Setup,
 file I/O, differential checks, sample storage/sorting and formatting are excluded. Latency includes
 clock-read overhead, has no arrival schedule or queueing model, and is not exchange, wire-to-book or
-production latency. See [measured results and environment](results/README.md) and [all runs](results/release.csv).
+production latency. See [original v1 results and environment](results/README.md), [all v1 runs](results/release.csv),
+and the separate [same-algorithm refinement](results/refinement/README.md).
 
 A reproducible failure point: `itch_replay verify fixtures/lifecycle.itch 3` rejects the fourth add
 with `live order capacity exceeded` (exit 1); the same fixture passes at capacity 4. There is no queue

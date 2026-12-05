@@ -1,0 +1,30 @@
+Baseline statistical profile, December 4, 2026
+Revision: 7b75336 (fast book uses tuple price-level keys)
+Apple M5 / arm64 / macOS 26.1 / Apple Clang 17.0.0
+Release: -g -O3 -DNDEBUG -std=c++20 -arch arm64 -Wall -Wextra -Wpedantic
+Input: seed 42, 48 cycles, 2048 maximum live orders, 425756 events per pass
+Probe: replay_probe burst.itch 300 2048
+Profiler: /usr/bin/sample PID 5 1 -file baseline.sample.txt
+Result: sample exit 0; replay exit 0; 5-second sample, 1ms interval
+
+Compact transcription of selected leaf counts from the sample report:
+  1471  replay::FastBook::top(unsigned short) const
+  1347  replay::FastBook::remove_level(replay::Order const&, unsigned int)
+   340  std::__tree<...tuple<unsigned short,char,unsigned int>...>::__emplace_unique_key_args
+   220  replay::decode(std::span<unsigned char const,...>)
+    95  replay::FastBook::apply(replay::Event const&)
+    89  _xzm_free
+    64  replay::Reader::next(replay::Frame&)
+    58  _xzm_xzone_malloc_tiny
+
+Total samples: 4197 (231 startup-thread samples + 3966 main queue samples).
+Top + remove_level: 2818 / 4197 = 67.1% of sampled leaf stacks.
+Counts include startup and profiler perturbation; these are not cycle counts.
+The profile identifies tree search/comparison as a hypothesis, not an isolated
+measurement of comparator instruction cost. Profiling timing is not used for
+before/after performance claims.
+
+Replay validation from the profiled run:
+input_hash (FNV-1a): 2347304875174110571
+checksum: 7356350165871308454
+failures: 0

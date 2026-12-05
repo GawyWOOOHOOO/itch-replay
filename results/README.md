@@ -1,5 +1,8 @@
 # Measured synthetic replay results
 
+Historical v1 measurements from commit `1750ccd`, retained unchanged. The current fast path
+has a separate [profile-guided before/after comparison](refinement/README.md).
+
 Recorded December 4, 2026 on Apple M5 (10 CPU cores), 24 GiB RAM, arm64, macOS 26.1 (25B78).
 Apple Clang 17.0.0 (clang-1700.6.4.2), CMake 4.5.1, Release flags:
 `-O3 -DNDEBUG -std=c++20 -arch arm64 -Wall -Wextra -Wpedantic`.

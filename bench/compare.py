@@ -31,7 +31,7 @@ for repeat in range(1, a.repeats + 1):
         identity = current
         row = dict(variant=variant, repeat=repeat, position=order.index((variant, binary)) + 1, **r)
         if writer is None:
-            writer = csv.DictWriter(sys.stdout, fieldnames=row.keys())
+            writer = csv.DictWriter(sys.stdout, fieldnames=row.keys(), lineterminator="\n")
             writer.writeheader()
         writer.writerow(row)
         sys.stdout.flush()
