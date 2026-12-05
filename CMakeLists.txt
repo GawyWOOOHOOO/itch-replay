@@ -20,3 +20,6 @@ if(BUILD_TESTING)
  target_link_libraries(replay_tests PRIVATE replay_core)
  add_test(NAME replay_tests COMMAND replay_tests)
 endif()
+# Isolated fast-path driver used for same-algorithm revision comparisons.
+add_executable(replay_probe bench/probe.cpp)
+target_link_libraries(replay_probe PRIVATE replay_core)
