@@ -251,6 +251,28 @@ void bursts_and_determinism() {
     check(state1 == state2 && digest(state1) == digest(state2), "replay deterministic");
     replay_bytes(tiny_fixture());
 }
+void level_key_boundaries() {
+    ReferenceBook ref; FastBook fast;
+    uint64_t id=1;
+    const std::vector<uint16_t> populated{0,32767,32768,65534,65535};
+    const std::vector<uint16_t> queries{0,1,32766,32767,32768,32769,65533,65534,65535};
+    std::vector<Event> adds;
+    for (auto loc:populated) {
+        for (char side:{'B','S'}) {
+            for (uint32_t price:{uint32_t(0),uint32_t(2000000000)}) {
+                auto e=add(id++,loc,side,123,price); adds.push_back(e);
+                ref.apply(e);fast.apply(e);
+                for(auto q:queries)check(ref.top(q)==fast.top(q),"packed level boundary add");
+            }
+        }
+    }
+    for(auto loc:populated)check(fast.top(loc)==Top{2000000000U,0,123,123},"packed level expected top");
+    for(const auto& e:adds) {
+        auto d=modify('D',e.id,0,e.locate);ref.apply(d);fast.apply(d);
+        for(auto q:queries)check(ref.top(q)==fast.top(q),"packed level boundary remove");
+    }
+    check(ref.state()==fast.state()&&fast.size()==0,"packed level complete drain");
+}
 struct TempFile {
     std::filesystem::path path = std::filesystem::temp_directory_path() /
         ("itch-replay-test-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()) + ".snap");
@@ -303,7 +325,7 @@ void snapshot_restart() {
 int main() {
     try {
         golden_decoder(); framing_errors(); book_semantics<ReferenceBook>(); book_semantics<FastBook>();
-        random_differential(); bursts_and_determinism(); snapshot_restart();
+        random_differential(); bursts_and_determinism(); level_key_boundaries(); snapshot_restart();
         std::cout << "PASS " << checks << " checks; 20000 seeded random events plus burst/restart coverage\n";
         return 0;
     } catch(const std::exception& e) {

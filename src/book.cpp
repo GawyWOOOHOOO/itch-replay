@@ -5,6 +5,14 @@
 namespace replay {
 namespace {
 constexpr uint32_t max_price = 2000000000U;
+// Same lexicographic order as (locate, B-before-S, price), without tuple comparisons.
+// All shifts operate on uint64_t; 16 + 1 + 32 bits fit without overflow.
+uint64_t level_key(uint16_t locate, char side, uint32_t price) {
+ return (uint64_t{locate} << 33) | (uint64_t{side == 'S'} << 32) | price;
+}
+bool level_group(uint64_t key, uint16_t locate, char side) {
+ return (key >> 32) == ((uint64_t{locate} << 1) | uint64_t{side == 'S'});
+}
 Order added_order(const Event& e) {
  return {e.id, e.locate, e.side, e.shares, e.price, e.stock, e.mpid};
 }
@@ -86,10 +94,10 @@ FastBook::FastBook(std::size_t capacity) : capacity_(capacity) {
  orders_.reserve(capacity);
 }
 void FastBook::add_level(const Order& o) {
- levels_[Level{o.locate, o.side, o.price}] += o.shares;
+ levels_[level_key(o.locate, o.side, o.price)] += o.shares;
 }
 void FastBook::remove_level(const Order& o, uint32_t shares) {
- const auto it = levels_.find(Level{o.locate, o.side, o.price});
+ const auto it = levels_.find(level_key(o.locate, o.side, o.price));
  it->second -= shares;
  if (it->second == 0) levels_.erase(it);
 }
@@ -142,16 +150,16 @@ std::vector<Order> FastBook::state() const {
 }
 Top FastBook::top(uint16_t locate) const {
  Top result;
- auto bid = levels_.upper_bound(Level{locate, 'B', std::numeric_limits<uint32_t>::max()});
+ auto bid = levels_.upper_bound(level_key(locate, 'B', std::numeric_limits<uint32_t>::max()));
  if (bid != levels_.begin()) {
   --bid;
-  if (std::get<0>(bid->first) == locate && std::get<1>(bid->first) == 'B') {
-   result.bid = std::get<2>(bid->first); result.bid_shares = bid->second;
+  if (level_group(bid->first, locate, 'B')) {
+   result.bid = static_cast<uint32_t>(bid->first); result.bid_shares = bid->second;
   }
  }
- const auto ask = levels_.lower_bound(Level{locate, 'S', 0});
- if (ask != levels_.end() && std::get<0>(ask->first) == locate && std::get<1>(ask->first) == 'S') {
-  result.ask = std::get<2>(ask->first); result.ask_shares = ask->second;
+ const auto ask = levels_.lower_bound(level_key(locate, 'S', 0));
+ if (ask != levels_.end() && level_group(ask->first, locate, 'S')) {
+  result.ask = static_cast<uint32_t>(ask->first); result.ask_shares = ask->second;
  }
  return result;
 }

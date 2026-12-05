@@ -2,7 +2,6 @@
 #include "replay/types.hpp"
 #include <cstddef>
 #include <map>
-#include <tuple>
 #include <unordered_map>
 
 namespace replay {
@@ -30,7 +29,7 @@ public:
  void restore(const std::vector<Order>& orders);
  [[nodiscard]] std::size_t size() const { return orders_.size(); }
 private:
- using Level = std::tuple<uint16_t, char, uint32_t>;
+ using Level = uint64_t;
  void add_level(const Order& order);
  void remove_level(const Order& order, uint32_t shares);
  std::size_t capacity_;
